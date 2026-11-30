@@ -1,59 +1,100 @@
-# Priority Scheduling (Non-Preemptive).
+# Priority Scheduling (Non-Preemptive)
+processes = []
+n = int(input("Enter number of processes: "))
 
-processes = [
-    {"id": "P1", "at": 0, "bt": 10, "pr": 3},
-    {"id": "P2", "at": 1, "bt": 5,  "pr": 1},
-    {"id": "P3", "at": 2, "bt": 8,  "pr": 4},
-    {"id": "P4", "at": 3, "bt": 6,  "pr": 2},
-    {"id": "P5", "at": 4, "bt": 4,  "pr": 5},
-]
+for i in range(1, n + 1):
+    pid = input(f"\nEnter Process ID {i}: ")
+    at = int(input("Arrival Time: "))
+    bt = int(input("Burst Time: "))
+    pr = int(input("Priority: "))
+    processes.append([pid, at, bt, pr])
 
-# Initialization
-time = 0
-completed = {}
+print("\n\nProcess List")
+print("-" * 30)
+print("PID\tAT\tBT\tPR")
+print("-" * 30)
+
+for p in processes:
+    print(f"{p[0]}\t{p[1]}\t{p[2]}\t{p[3]}")
+print("-" * 30)
+
+processes.sort(key=lambda x: x[1])
+
+current_time = total_wt = total_tat = 0
+result = []
 gantt = []
+completed = []
 
-# Start simulation
-while len(completed) < len(processes):
-    available = [
-        p for p in processes
-        if p["at"] <= time and p["id"] not in completed
-    ]
+while len(completed) < n:
+    available = []
+    for p in processes:
+        if p not in completed and p[1] <= current_time:
+            available.append(p)
 
     if not available:
-        time += 1
+        next_arrival = min(
+            p[1] for p in processes
+            if p not in completed
+        )
+
+        gantt.append(["Idle", current_time, next_arrival])
+        current_time = next_arrival
         continue
+    selected = min(available, key=lambda x: x[3])
 
-    current = min(available, key=lambda p: (p["pr"], p["at"], p["id"]))
-    pid = current["id"]
+    pid = selected[0]
+    at = selected[1]
+    bt = selected[2]
+    pr = selected[3]
 
-    start = time
-    time += current["bt"]
-    completed[pid] = time
+    start_time = current_time
+    ct = start_time + bt
 
-    gantt.append((pid, start, time))
+    tat = ct - at
+    wt = tat - bt
 
-# metrics
-total_tat = total_wt = 0
-print("\nP\tAT\tBT\tPR\tCT\tTAT\tWT")
-for p in processes:
-    ct = completed[p["id"]]
-    tat = ct - p["at"]
-    wt = tat - p["bt"]
-    total_tat += tat
+    result.append([pid, at, bt, pr, start_time, ct, tat, wt])
+    gantt.append([pid, start_time, ct])
+
+    current_time = ct
     total_wt += wt
-    print(f"{p['id']}\t{p['at']}\t{p['bt']}\t{p['pr']}\t{ct}\t{tat}\t{wt}")
+    total_tat += tat
 
-n = len(processes)
-print(f"\nAverage TAT = {total_tat/n:.2f}")
-print(f"Average WT  = {total_wt/n:.2f}")
+    completed.append(selected)
 
-print("\nGantt Chart:")
+print("\n\nPriority Scheduling Table")
+print("-" * 65)
+print("PID\tAT\tBT\tPR\tST\tCT\tTAT\tWT")
+print("-" * 65)
+
+for p in result:
+    print(
+        f"{p[0]}\t{p[1]}\t{p[2]}\t{p[3]}\t"
+        f"{p[4]}\t{p[5]}\t{p[6]}\t{p[7]}"
+    )
+print("-" * 65)
+
+print(f"\nAverage Waiting Time    : {total_wt/n:.2f}")
+print(f"Average Turnaround Time : {total_tat/n:.2f}")
+
+print("\n\nGantt Chart")
+width = 11
+print(" ", end="")
 for p in gantt:
-    print(f"| {p[0]} ", end="")
+    print("+" + "-" * width, end="")
+print("+")
+
+print(" ", end="")
+for p in gantt:
+    print("|" + f"{p[0]:^{width}}", end="")
 print("|")
 
-print(gantt[0][1], end="")
+print(" ", end="")
 for p in gantt:
-    print(f"    {p[2]}", end="")
-print("\n")
+    print("+" + "-" * width, end="")
+print("+")
+
+print(f" {gantt[0][1]}", end="")
+for p in gantt:
+    print(f"{p[2]:>12}", end="")
+print()

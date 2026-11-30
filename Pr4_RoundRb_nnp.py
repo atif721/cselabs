@@ -1,75 +1,119 @@
 # Round Robin Scheduling
 from collections import deque
 
-processes = [
-    {"id": "P1", "at": 0, "bt": 8},
-    {"id": "P2", "at": 2, "bt": 4},
-    {"id": "P3", "at": 4, "bt": 9},
-    {"id": "P4", "at": 6, "bt": 3},
-    {"id": "P5", "at": 8, "bt": 5},
-]
-TQ = 2
+processes = []
+n = int(input("Enter number of processes: "))
 
-time = 0
+for i in range(1, n + 1):
+    pid = input(f"\nEnter Process ID {i}: ")
+    at = int(input("Arrival Time: "))
+    bt = int(input("Burst Time: "))
+    processes.append([pid, at, bt])
+
+TQ = int(input("\nEnter Time Quantum: "))
+
+print("\n\nProcess List")
+print("-" * 20)
+print("PID\tAT\tBT")
+print("-" * 20)
+
+for p in processes:
+    print(f"{p[0]}\t{p[1]}\t{p[2]}")
+
+print("-" * 20)
+
+# Sort according to Arrival Time
+processes.sort(key=lambda x: x[1])
+
+# Initialization
+current_time = total_wt = total_tat = 0
+
 queue = deque()
-remaining_bt = {p["id"]: p["bt"] for p in processes}
-arrival_map = {p["id"]: p["at"] for p in processes}
-completed = {}
+remaining_bt = [p[2] for p in processes]
+completed = [0] * n
+result = []
 gantt = []
-
-processes.sort(key=lambda x: x["at"])
 i = 0
 
-while i < len(processes) or queue:
-    while i < len(processes) and processes[i]["at"] <= time:
-        queue.append(processes[i]["id"])
+# Round Robin Scheduling Algorithm
+while i < n or queue:
+    while i < n and processes[i][1] <= current_time:
+        queue.append(i)
         i += 1
 
     if not queue:
-        time += 1
+        next_arrival = processes[i][1]
+
+        gantt.append(["Idle", current_time, next_arrival])
+        current_time = next_arrival
         continue
 
-    current = queue.popleft()
-    
-    start = time
-    exec_time = min(TQ, remaining_bt[current])
-    time += exec_time
-    remaining_bt[current] -= exec_time
-    
-    gantt.append((current, start, time))
+    index = queue.popleft()
 
-    while i < len(processes) and processes[i]["at"] <= time:
-        queue.append(processes[i]["id"])
+    pid = processes[index][0]
+    bt = remaining_bt[index]
+
+    start_time = current_time
+    exec_time = min(TQ, bt)
+
+    current_time += exec_time
+    remaining_bt[index] -= exec_time
+
+    gantt.append([pid, start_time, current_time])
+
+    while i < n and processes[i][1] <= current_time:
+        queue.append(i)
         i += 1
 
-    if remaining_bt[current] > 0:
-        queue.append(current)
+    if remaining_bt[index] > 0:
+        queue.append(index)
     else:
-        completed[current] = time
+        completed[index] = current_time
 
-# Metrics
-print("\n")
-total_tat = total_wt = 0
-print("P\tAT\tBT\tCT\tTAT\tWT")
-for p in processes:
-    ct = completed[p["id"]]
-    tat = ct - p["at"]
-    wt = tat - p["bt"]
+# Calculate Metrics
+print("\n\nRound Robin Scheduling Table")
+print("-" * 55)
+print("PID\tAT\tBT\tCT\tTAT\tWT")
+print("-" * 55)
+
+for i in range(n):
+    pid, at, bt = processes[i]
+
+    ct = completed[i]
+    tat = ct - at
+    wt = tat - bt
+
     total_tat += tat
     total_wt += wt
-    print(f"{p['id']}\t{p['at']}\t{p['bt']}\t{ct}\t{tat}\t{wt}")
 
-n = len(processes)
-print(f"\nAverage TAT = {total_tat/n:.2f}")
-print(f"Average WT  = {total_wt/n:.2f}")
+    result.append([pid, at, bt, ct, tat, wt])
 
-# Gantt chart
-print("\nGantt Chart:")
+    print(f"{pid}\t{at}\t{bt}\t{ct}\t{tat}\t{wt}")
+
+print("-" * 55)
+
+print(f"\nAverage Waiting Time    : {total_wt/n:.2f}")
+print(f"Average Turnaround Time : {total_tat/n:.2f}")
+
+# Gantt Chart
+print("\n\nGantt Chart")
+width = 11
+print(" ", end="")
 for p in gantt:
-    print(f"|  {p[0]} ", end="")
+    print("+" + "-" * width, end="")
+print("+")
+
+print(" ", end="")
+for p in gantt:
+    print("|" + f"{p[0]:^{width}}", end="")
 print("|")
 
-print(gantt[0][1], end="")
+print(" ", end="")
 for p in gantt:
-    print(f"    {p[2]}", end="")
-print("\n")
+    print("+" + "-" * width, end="")
+print("+")
+
+print(f"{gantt[0][1]}", end="")
+for p in gantt:
+    print(f"{p[2]:>12}", end="")
+print()
