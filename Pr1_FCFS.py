@@ -17,21 +17,32 @@ for p in processes:
     print(f"{p[0]}\t{p[1]}\t{p[2]}")
 print("-" * 20)
 
-# Sort processes according to Arrival Time
 processes.sort(key=lambda x: x[1])
 
-current_time = 0
-total_wt = 0
-total_tat = 0
+current_time = total_wt = total_tat = 0
 result = []
 gantt = []
+completed = []
 
-# FCFS Scheduling Algorithm
-for pid, at, bt in processes:
-    # Check CPU Idle Time
-    if current_time < at:
-        gantt.append(["Idle", current_time, at])
-        current_time = at
+while len(completed) < n:
+    available = []
+    for p in processes:
+        if p not in completed and p[1] <= current_time:
+            available.append(p)
+
+    if not available:
+        next_arrival = min(
+            p[1] for p in processes
+            if p not in completed
+        )
+        gantt.append(["Idle", current_time, next_arrival])
+        current_time = next_arrival
+        continue
+    selected = min(available, key=lambda x: x[1])
+
+    pid = selected[0]
+    at = selected[1]
+    bt = selected[2]
 
     start_time = current_time
     ct = start_time + bt
@@ -40,13 +51,12 @@ for pid, at, bt in processes:
     wt = tat - bt
 
     result.append([pid, at, bt, start_time, ct, tat, wt])
-
     gantt.append([pid, start_time, ct])
 
     current_time = ct
-
     total_wt += wt
     total_tat += tat
+    completed.append(selected)
 
 print("\n\nFCFS Scheduling Table")
 print("-" * 55)
@@ -58,33 +68,29 @@ for p in result:
         f"{p[0]}\t{p[1]}\t{p[2]}\t"
         f"{p[3]}\t{p[4]}\t{p[5]}\t{p[6]}"
     )
-
 print("-" * 55)
 
-avg_wt = total_wt / n
-avg_tat = total_tat / n
-
-print(f"\nAverage Waiting Time    : {avg_wt:.2f}")
-print(f"Average Turnaround Time : {avg_tat:.2f}")
+print(f"\nAverage Waiting Time    : {total_wt/n:.2f}")
+print(f"Average Turnaround Time : {total_tat/n:.2f}")
 
 print("\n\nGantt Chart")
+width = 11
 print(" ", end="")
 for p in gantt:
-    print("--------", end="")
-print()
-
-print("|", end="")
-for p in gantt:
-    print(f"  {p[0]}  |", end="")
-print()
+    print("+" + "-" * width, end="")
+print("+")
 
 print(" ", end="")
 for p in gantt:
-    print("--------", end="")
-print()
+    print("|" + f"{p[0]:^{width}}", end="")
+print("|")
 
-print(f"{gantt[0][1]}", end="")
-
+print(" ", end="")
 for p in gantt:
-    print(f"{p[2]:>8}", end="")
+    print("+" + "-" * width, end="")
+print("+")
+
+print(f" {gantt[0][1]}", end="")
+for p in gantt:
+    print(f"{p[2]:>12}", end="")
 print()

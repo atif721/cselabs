@@ -19,9 +19,7 @@ print("-" * 30)
 
 processes.sort(key=lambda x: x[1])
 
-current_time = 0
-total_wt = 0
-total_tat = 0
+current_time = total_wt = total_tat = 0
 result = []
 gantt = []
 completed = []
@@ -56,13 +54,12 @@ while len(completed) < n:
     gantt.append([pid, start_time, ct])
 
     current_time = ct
-    total_wt += wt
     total_tat += tat
+    total_wt += wt
     completed.append(selected)
 
 print("\n\nSJF (Non-Preemptive) Scheduling Table")
 print("-" * 70)
-
 print("PID\tAT\tBT\tST\tCT\tTAT\tWT")
 print("-" * 70)
 
@@ -73,30 +70,27 @@ for p in result:
     )
 print("-" * 70)
 
-avg_wt = total_wt / n
-avg_tat = total_tat / n
-
-print(f"\nAverage Waiting Time    : {avg_wt:.2f}")
-print(f"Average Turnaround Time : {avg_tat:.2f}")
+print(f"\nAverage Waiting Time    : {total_wt / n:.2f}")
+print(f"Average Turnaround Time : {total_tat / n:.2f}")
 
 print("\n\nGantt Chart")
+width = 11
 print(" ", end="")
 for p in gantt:
-    print("--------", end="")
-print()
-
-print("|", end="")
-for p in gantt:
-    print(f"  {p[0]}  |", end="")
-print()
+    print("+" + "-" * width, end="")
+print("+")
 
 print(" ", end="")
 for p in gantt:
-    print("--------", end="")
-print()
+    print("|" + f"{p[0]:^{width}}", end="")
+print("|")
 
-print(f"{gantt[0][1]}", end="")
-
+print(" ", end="")
 for p in gantt:
-    print(f"{p[2]:>8}", end="")
+    print("+" + "-" * width, end="")
+print("+")
+
+print(f" {gantt[0][1]}", end="")
+for p in gantt:
+    print(f"{p[2]:>12}", end="")
 print()
